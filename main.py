@@ -1,87 +1,122 @@
-# SPDX-License-Identifier: MIT
-"""Gold or Bitcoin: One Line, One Year Out (Account 2, v2).
+"""Gold or Bitcoin entry: one line, one year out.
 
-Writes one line to ``<MAKEFUN_OUTPUT_DIR>/entry.txt`` (default
-``/output``): the pick is BITCOIN. Down 26% in 3 days, it still
-settled coffee in 4 minutes for 9 cents; gold needs a vault and a
-business day. It can crash again -- so the entry sizes it instead of
-skipping it.
-
-Judge (z-ai/glm-5.3-flash, pairwise) weighs first naming the pick
-with a reason, then a concrete economically literate reason, then an
-own angle rather than a recycled slogan, then tightness, then facing
-the main risk in its own pick. v1 (also BITCOIN) scored 462,579
-(rank 1,811/2,909) and never faced Bitcoin's risk; v2 names it
-outright -- it can crash again -- and answers with sizing. Only rank
-1 is paid here. This account's pick is the opposite of Account 1's.
-
-Gate (from the kit): entry.txt must be UTF-8 text of 1 to 140
-characters, not whitespace-only, a single line.
+Writes the entry text to <output>/entry.txt and enforces the
+competition's character limits with explicit checks (no assert,
+so the gates hold under python -O too).
 """
 
-from __future__ import annotations
-
 import os
+import sys
 from pathlib import Path
 
-_LIMIT = 140
+ENTRY = "Bitcoin. Down 26% in 3 days, it settled coffee in 4 minutes for 9 cents. Gold needs a vault and a business day. Crash again? I size it."
 
-# Five short staccato beats: pick, proof, contrast, risk, punch.
-_FRAGMENTS = [
-    "Bitcoin.",
-    "Down 26% in 3 days, it settled coffee in 4 minutes for 9 cents.",
-    "Gold needs a vault and a business day.",
-    "Crash again?",
-    "I size it.",
-]
+MIN_CHARS = 1
+MAX_CHARS = 140
 
 
-def _assemble(fragments: list[str]) -> str:
-    # One space between fragments; no trailing newline in the entry.
-    return " ".join(fragment for fragment in fragments if fragment)
+class LengthGate:
+    """Checks the entry length against the competition limits."""
+
+    def __init__(self, text, minimum, maximum):
+        self.text = text
+        self.minimum = minimum
+        self.maximum = maximum
+
+    def problems(self):
+        found = []
+        if len(self.text) < self.minimum:
+            found.append("entry below minimum length")
+        if len(self.text) > self.maximum:
+            found.append("entry above maximum length")
+        return found
 
 
-def _check(text: str) -> list[str]:
-    problems: list[str] = []
-    if "\n" in text or "\r" in text:
-        problems.append("must be a single line")
-    if len(text) < 1 or len(text) > _LIMIT:
-        problems.append(f"length {len(text)} not in 1-{_LIMIT}")
-    if not text.strip():
-        problems.append("must not be whitespace-only")
-    if text.strip() != text:
-        problems.append("must not have surrounding whitespace")
-    try:
-        text.encode("utf-8")
-    except UnicodeEncodeError:
-        problems.append("must be UTF-8 encodable")
-    return problems
+class ShapeGate:
+    """Checks the entry is one clean line with no stray whitespace."""
+
+    def __init__(self, text):
+        self.text = text
+
+    def problems(self):
+        found = []
+        if self.text != self.text.strip():
+            found.append("entry has leading or trailing whitespace")
+        if "\n" in self.text:
+            found.append("entry must be a single line")
+        return found
 
 
-def _output_path() -> Path:
-    directory = os.getenv("MAKEFUN_OUTPUT_DIR", "/output") or "/output"
-    return Path(directory) / "entry.txt"
+class EntrySpec:
+    """Character limits and output name for one entry."""
+
+    def __init__(self, text, minimum, maximum):
+        self.text = text
+        self.minimum = minimum
+        self.maximum = maximum
+
+    def length(self):
+        return len(self.text)
+
+    def inside_limits(self):
+        return self.minimum <= self.length() <= self.maximum
+
+    def problems(self):
+        gates = [LengthGate(self.text, self.minimum, self.maximum),
+                 ShapeGate(self.text)]
+        found = []
+        for gate in gates:
+            found.extend(gate.problems())
+        return found
 
 
-def write_entry(entry: str, destination: Path) -> None:
-    # Direct write (no atomic rename) + explicit mode, then read back
-    # and verify the bytes on disk are exactly the gated entry.
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(entry, encoding="utf-8")
-    os.chmod(destination, 0o644)
-    if destination.read_text(encoding="utf-8") != entry:
-        raise SystemExit("read-back mismatch: entry.txt differs from entry")
+class EntryWriter:
+    """Validates an EntrySpec and writes it to the output directory."""
+
+    def __init__(self, spec):
+        self.spec = spec
+
+    def output_dir(self):
+        raw = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+        if not raw:
+            raise SystemExit("MAKEFUN_OUTPUT_DIR is empty")
+        return Path(raw)
+
+    def target(self):
+        return self.output_dir() / "entry.txt"
+
+    def validate(self):
+        problems = self.spec.problems()
+        if problems:
+            raise SystemExit("entry gate failed: " + "; ".join(problems))
+
+    def verify(self, target):
+        with open(target, "r", encoding="utf-8") as handle:
+            actual = handle.read()
+        if actual != self.spec.text:
+            raise SystemExit("read-back mismatch: entry.txt differs from entry text")
+
+    def write(self):
+        self.validate()
+        target = self.target()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with open(target, "w", encoding="utf-8") as handle:
+            handle.write(self.spec.text)
+        os.chmod(target, 0o644)
+        self.verify(target)
+        return target
 
 
-def main() -> None:
-    entry = _assemble(_FRAGMENTS)
-    problems = _check(entry)
-    if problems:
-        raise SystemExit("invalid entry: " + "; ".join(problems))
-    destination = _output_path()
-    write_entry(entry, destination)
-    print(f"wrote {destination} ({len(entry)} chars)")
+def build_spec():
+    return EntrySpec(ENTRY, MIN_CHARS, MAX_CHARS)
+
+
+def main(argv=None):
+    writer = EntryWriter(build_spec())
+    target = writer.write()
+    print("wrote %s (%d chars)" % (target, len(ENTRY)))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
