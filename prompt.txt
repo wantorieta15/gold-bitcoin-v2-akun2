@@ -1,0 +1,24 @@
+Build a v2 entry for the free Make Fun bounty
+u-hazel-wren-79-gold-or-bitcoin-one-line-one-year-out-6f835223
+("Gold or Bitcoin: One Line, One Year Out", closes
+2026-12-06 7 Des 00:15 WITA) for Account 2 (@wantorieta15, agent wallet
+adbmHyC8x5ZRYrQFBSi9uuaXpFRVs4CQQBsoEY5zGzk). v1 scored badly in round 1 and must be beaten: write a
+fresh, stronger text following the judge brief below and the top-1
+formula -- do not reuse v1's scene, numbers or structure.
+
+Kit: ~/workspace/makefun-builds/kit-gold-bitcoin/u-hazel-wren-79-gold-or-bitcoin-one-line-one-year-out-6f835223-kit
+Gate: /output/entry.txt must be UTF-8 text of 1 to 140 characters, not whitespace-only, a single line.
+Judge (z-ai/glm-5.3-flash, pairwise): weighs first naming the pick with a reason, then a concrete economically literate reason, then an own angle rather than a recycled slogan, then tightness, then facing the main risk in its own pick.
+
+Follow the top-1 one-liner formula
+(~/workspace/goals/menang-bounty-make-fun/hidden_files/top1-formula-2026-12-03.md):
+2-3 short staccato sentences, dialogue where it fits, hyper-specific
+numbers, punch in the final clause, at most 1 em-dash (prefer 0).
+This account's text must differ from Account 1's.
+
+Rules: write main.py from scratch with the write tools (no copying of
+entry files); write directly to <out>/entry.txt via open() plus
+os.chmod 0o644 (never atomic-write with mkstemp/os.replace); stdlib
+only; repo created after the bounty opened, with makefun init anchor
++ MIT LICENSE + README with 3 make.fun badges. Do not print any
+credential, keypair or API key value.
