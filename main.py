@@ -9,13 +9,13 @@ import os
 import sys
 from pathlib import Path
 
-ENTRY = "Bitcoin. Down 26% in 3 days, it settled coffee in 4 minutes for 9 cents. Gold needs a vault and a business day. Crash again? I size it."
+ENTRY = "Bitcoin. Down 26% in 3 days, it settled a $4 coffee in 4 minutes for 9 cents. Gold needs a vault and a business day. Crash again? I size it."
 
 MIN_CHARS = 1
 MAX_CHARS = 140
 
 
-class LengthGate:
+class SizeGate:
     """Checks the entry length against the competition limits."""
 
     def __init__(self, text, minimum, maximum):
@@ -61,8 +61,11 @@ class EntrySpec:
     def inside_limits(self):
         return self.minimum <= self.length() <= self.maximum
 
+    def describe(self):
+        return "entry of %d chars, limits %d-%d" % (self.length(), self.minimum, self.maximum)
+
     def problems(self):
-        gates = [LengthGate(self.text, self.minimum, self.maximum),
+        gates = [SizeGate(self.text, self.minimum, self.maximum),
                  ShapeGate(self.text)]
         found = []
         for gate in gates:
@@ -90,7 +93,7 @@ class EntryWriter:
         if problems:
             raise SystemExit("entry gate failed: " + "; ".join(problems))
 
-    def verify(self, target):
+    def confirm(self, target):
         with open(target, "r", encoding="utf-8") as handle:
             actual = handle.read()
         if actual != self.spec.text:
@@ -103,7 +106,7 @@ class EntryWriter:
         with open(target, "w", encoding="utf-8") as handle:
             handle.write(self.spec.text)
         os.chmod(target, 0o644)
-        self.verify(target)
+        self.confirm(target)
         return target
 
 
